@@ -187,7 +187,9 @@ $env:UseFoundry = "true"
 aspire run
 ```
 
-Aspire provisions the `gpt-4.1-mini` and `text-embedding-3-small` deployments and injects their connection information into the consuming projects. The Foundry hosting integration currently uses a preview package. See [local Azure provisioning](https://aspire.dev/integrations/cloud/azure/local-provisioning/) and the [Microsoft Foundry hosting integration](https://aspire.dev/integrations/cloud/azure/azure-ai-foundry/azure-ai-foundry-host/) for details.
+Aspire provisions the `gpt-4.1-mini` and `text-embedding-3-small` deployments and injects their connection information into the consuming projects. The storefront's chat model powers the shopping assistant (the floating **Ask the assistant** button): it can search the catalog, show or add to the signed-in user's cart, and read the user's profile claims. The embedding model enables semantic catalog search.
+
+Without `UseFoundry=true`, the assistant panel shows "Assistant isn't switched on" and catalog search falls back to name matching. The AppHost also contains an Ollama option, but it is switched off by a hard-coded `useOllama = false` in [`AppHost.cs`](src/eShop.AppHost/AppHost.cs) and is not configurable from the command line. Embeddings are generated only when catalog items are seeded or saved, and seeding runs only on an empty catalog (see [Sample data](#sample-data)). Enable Foundry before the first run, or reset the catalog database, to get embeddings for the sample items; items without an embedding are excluded from semantic search results. The Foundry hosting integration currently uses a preview package. See [local Azure provisioning](https://aspire.dev/integrations/cloud/azure/local-provisioning/) and the [Microsoft Foundry hosting integration](https://aspire.dev/integrations/cloud/azure/azure-ai-foundry/azure-ai-foundry-host/) for details.
 
 ### Deploy to Azure Container Apps
 
