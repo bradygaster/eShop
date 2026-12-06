@@ -113,6 +113,9 @@ npm run test:e2e
 
 Playwright starts the AppHost if no server is already available at `http://localhost:5045`. If you reuse an existing eShop instance, start it with `ESHOP_USE_HTTP_ENDPOINTS=1`.
 
+> [!WARNING]
+> The tests remove the signed-in user's cart items and place an order. Run them only against an isolated, disposable eShop instance with a test account and test data, never against an instance whose data you need to keep.
+
 ### Optional: AI Chatbot with Microsoft Foundry
 
 This option provisions a Microsoft Foundry resource during local development, so first authenticate to Azure and configure the subscription and location:
