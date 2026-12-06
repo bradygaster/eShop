@@ -84,6 +84,12 @@ In the Aspire dashboard, open the `webapp` endpoint labeled **Online Store**. Se
 
 The sample identity database seeds the usernames `alice` and `bob`, both with the password `Pass123$`. These are demonstration accounts, not production credentials. Seeding creates missing accounts but does not reset existing passwords; if you have changed a sample account's password, use the updated password.
 
+#### Simulated payments
+
+Checkout uses a [simulated payment processor](src/PaymentProcessor/IntegrationEvents/EventHandling/OrderStatusChangedToStockConfirmedIntegrationEventHandler.cs), not a real payment gateway. After an order's stock is confirmed, the processor publishes a payment-success or payment-failure event according to `PaymentOptions:PaymentSucceeded`; it does not charge a payment method.
+
+The [default configuration](src/PaymentProcessor/appsettings.json) sets `PaymentSucceeded` to `true`. To exercise the payment-failure path locally, set `PaymentOptions:PaymentSucceeded` to `false` in that file before starting eShop. This setting applies to all payments handled by the processor, not just one order. Restore it to `true` when you are finished.
+
 ### .NET MAUI ClientApp
 
 The [.NET MAUI `ClientApp`](src/ClientApp/ClientApp.csproj) starts with mock catalog, basket, ordering, and identity services on its first launch. Its mock data is separate from the running backend. In **Settings**, the **Use Microservices/Containers from eShop** toggle selects real services and exposes configurable endpoint URLs. The service mode and endpoint settings are saved on the device.
