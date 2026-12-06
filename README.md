@@ -83,13 +83,35 @@ Run the server tests:
 dotnet test --solution eShop.Web.slnf
 ```
 
-Run the Playwright browser journeys. Playwright starts the AppHost automatically, so ensure your container runtime is running first.
+The Playwright browser journeys require [Node.js 20 or later](https://nodejs.org/) with npm and the seeded `bob` account. For a fresh sample database, set the following environment variables in your shell:
+
+In Bash:
+
+```bash
+export ESHOP_USE_HTTP_ENDPOINTS=1
+export USERNAME1=bob
+export PASSWORD='Pass123$'
+```
+
+In PowerShell:
 
 ```powershell
+$env:ESHOP_USE_HTTP_ENDPOINTS = '1'
+$env:USERNAME1 = 'bob'
+$env:PASSWORD = 'Pass123$'
+```
+
+These are sample credentials. If you have changed the seeded account's password, use the updated password instead. The HTTP setting matches the browser test configuration used in CI.
+
+Ensure your container runtime is running, then run:
+
+```console
 npm ci
 npx playwright install chromium
 npm run test:e2e
 ```
+
+Playwright starts the AppHost if no server is already available at `http://localhost:5045`. If you reuse an existing eShop instance, start it with `ESHOP_USE_HTTP_ENDPOINTS=1`.
 
 ### Optional: AI Chatbot with Microsoft Foundry
 
