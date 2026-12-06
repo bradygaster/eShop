@@ -78,6 +78,10 @@ When you are finished, run `aspire stop`. See the [`aspire start` command](https
 2. Set `src/eShop.AppHost/eShop.AppHost.csproj` as the startup project.
 3. Press <kbd>Ctrl</kbd>+<kbd>F5</kbd> to start eShop and open the Aspire dashboard.
 
+### .NET MAUI ClientApp
+
+The [.NET MAUI `ClientApp`](src/ClientApp/ClientApp.csproj) starts with mock catalog, basket, ordering, and identity services on its first launch. Its mock data is separate from the running backend. In **Settings**, the **Use Microservices/Containers from eShop** toggle selects real services and exposes configurable endpoint URLs. The service mode and endpoint settings are saved on the device.
+
 ### Running tests
 
 Run the server tests:
