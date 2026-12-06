@@ -103,11 +103,18 @@ $env:PASSWORD = 'Pass123$'
 
 These are sample credentials. If you have changed the seeded account's password, use the updated password instead. The HTTP setting matches the browser test configuration used in CI.
 
-Ensure your container runtime is running, then run:
+Ensure your container runtime is running, then install the browser-test dependencies and Chromium:
 
 ```console
 npm ci
 npx playwright install chromium
+```
+
+On a supported Linux distribution, Chromium may also need system libraries. Before running the tests, install them with `npx playwright install-deps chromium`, or replace the Chromium install command above with `npx playwright install --with-deps chromium`. Installing system dependencies can require administrator privileges. See [Playwright's system dependency instructions](https://playwright.dev/docs/browsers#install-system-dependencies).
+
+Run the browser tests:
+
+```console
 npm run test:e2e
 ```
 
