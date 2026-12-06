@@ -98,6 +98,12 @@ The [.NET MAUI `ClientApp`](src/ClientApp/ClientApp.csproj) starts with mock cat
 
 When eShop is running in the Development environment, open the Aspire dashboard and select the endpoint for `catalog-api`, `ordering-api`, or `webhooks-api`. Each service's root URL redirects to its interactive Scalar API reference, where you can select the available API versions. The reference UI is available only in Development; ordering and webhook API operations require authentication. The reference UI's sign-in is not currently configured for the registered OAuth clients, so it cannot be used to authenticate yet; call those operations with a bearer token obtained another way. This limitation is tracked in [#63](https://github.com/bradygaster/eShop/issues/63).
 
+### Health checks
+
+Services that call [`MapDefaultEndpoints`](src/eShop.ServiceDefaults/Extensions.cs) expose `/health` and `/alive` only in the Development environment. Use the service's base URL from the Aspire dashboard, not the dashboard URL, to access these paths; for example, append `/health` to the `catalog-api` endpoint.
+
+`/health` runs all registered health checks. `/alive` runs only checks tagged `live`, including the default `self` check, which always returns healthy. Liveness therefore does not establish that the service's dependencies are ready. These routes are not mapped by the shared defaults outside Development.
+
 ### Webhooks sample
 
 The `webhooksclient` resource in the Aspire dashboard is a sample receiver for the [Webhooks API](src/Webhooks.API/Apis/WebHooksApi.cs). Sign in to it with the same sample account as the storefront, then use its **Register a new webhook** page (`/add-webhook`) to subscribe to the `OrderPaid` event. The page pre-fills the token from `WebhookClientOptions:Token` in its [`appsettings.json`](src/WebhookClient/appsettings.json) and registers the client's `/check` (grant) and `/webhook-received` (delivery) URLs. When a later order is paid, the Webhooks API posts the event to the client and it appears on the client's home page.
