@@ -84,6 +84,14 @@ In the Aspire dashboard, open the `webapp` endpoint labeled **Online Store**. Se
 
 The sample identity database seeds the usernames `alice` and `bob`, both with the password `Pass123$`. These are demonstration accounts, not production credentials. Seeding creates missing accounts but does not reset existing passwords; if you have changed a sample account's password, use the updated password.
 
+### Identity login security note
+
+When a login form submits a username that does not exist, Identity.API verifies the submitted password against a cached hash of a random synthetic password and then fails the login with the same message and events as any other invalid credentials. This narrows the timing gap between unknown and known usernames; it does not make authentication constant-time. Be aware of these trade-offs:
+
+- Anonymous requests for unknown usernames now cost one password-hash verification each, which adds CPU load.
+- Timing signals remain: locked-out or passwordless users, users whose stored hashes use a different or legacy work factor, and ordinary failed attempts by known users (Identity updates a known user's failure count when `lockoutOnFailure` is `true`, while the unknown-user path has no user-store update). No timing difference has been measured, and the lockout policy is unchanged.
+- Unknown-user failures no longer produce `aspnetcore.identity.sign_in.authenticate.duration` measurements on the `Microsoft.AspNetCore.Identity` meter, because the framework's username sign-in overload is not called for them. Known-user measurements are unchanged.
+
 ### .NET MAUI ClientApp
 
 The [.NET MAUI `ClientApp`](src/ClientApp/ClientApp.csproj) starts with mock catalog, basket, ordering, and identity services on its first launch. Its mock data is separate from the running backend. In **Settings**, the **Use Microservices/Containers from eShop** toggle selects real services and exposes configurable endpoint URLs. The service mode and endpoint settings are saved on the device.
