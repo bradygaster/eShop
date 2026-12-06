@@ -98,6 +98,18 @@ The [.NET MAUI `ClientApp`](src/ClientApp/ClientApp.csproj) starts with mock cat
 
 When eShop is running in the Development environment, open the Aspire dashboard and select the endpoint for `catalog-api`, `ordering-api`, or `webhooks-api`. Each service's root URL redirects to its interactive Scalar API reference, where you can select the available API versions. The reference UI is available only in Development; ordering and webhook API operations require authentication. The reference UI's sign-in is not currently configured for the registered OAuth clients, so it cannot be used to authenticate yet; call those operations with a bearer token obtained another way. This limitation is tracked in [#63](https://github.com/bradygaster/eShop/issues/63).
 
+### Mobile BFF
+
+The `mobile-bff` resource is a [YARP](https://microsoft.github.io/reverse-proxy/) reverse proxy with an external HTTP endpoint, configured in [`ConfigureMobileBffRoutes`](src/eShop.AppHost/Extensions.cs). It forwards three groups of requests:
+
+| Path | Forwarded to |
+| --- | --- |
+| `/api/catalog/{*any}` and `/catalog-api/api/catalog/...` (the `/catalog-api` prefix is removed) | `catalog-api` |
+| `/api/orders/{*any}` | `ordering-api` |
+| `/identity/{*any}` (the `/identity` prefix is removed) | `identity-api` |
+
+Catalog and ordering routes match only when the request includes a supported `api-version` query parameter (`1.0`, `1` or, for some catalog routes, `2.0`). Requests that match no route are not forwarded. The proxy does not add authentication; ordering operations still require a bearer token.
+
 ### Health checks
 
 Services that call [`MapDefaultEndpoints`](src/eShop.ServiceDefaults/Extensions.cs) expose `/health` and `/alive` only in the Development environment. Use the service's base URL from the Aspire dashboard, not the dashboard URL, to access these paths; for example, append `/health` to the `catalog-api` endpoint.
