@@ -78,6 +78,12 @@ When you are finished, run `aspire stop`. See the [`aspire start` command](https
 2. Set `src/eShop.AppHost/eShop.AppHost.csproj` as the startup project.
 3. Press <kbd>Ctrl</kbd>+<kbd>F5</kbd> to start eShop and open the Aspire dashboard.
 
+### Using the storefront
+
+In the Aspire dashboard, open the `webapp` endpoint labeled **Online Store**. Select the account icon (**Sign in**) to sign in through Identity.API.
+
+The sample identity database seeds the usernames `alice` and `bob`, both with the password `Pass123$`. These are demonstration accounts, not production credentials. Seeding creates missing accounts but does not reset existing passwords; if you have changed a sample account's password, use the updated password.
+
 ### .NET MAUI ClientApp
 
 The [.NET MAUI `ClientApp`](src/ClientApp/ClientApp.csproj) starts with mock catalog, basket, ordering, and identity services on its first launch. Its mock data is separate from the running backend. In **Settings**, the **Use Microservices/Containers from eShop** toggle selects real services and exposes configurable endpoint URLs. The service mode and endpoint settings are saved on the device.
