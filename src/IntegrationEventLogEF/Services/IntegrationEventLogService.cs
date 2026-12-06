@@ -7,10 +7,12 @@ public class IntegrationEventLogService<TContext> : IIntegrationEventLogService,
     private readonly TContext _context;
     private readonly Type[] _eventTypes;
 
-    public IntegrationEventLogService(TContext context)
+    public IntegrationEventLogService(TContext context, Assembly eventAssembly)
     {
+        ArgumentNullException.ThrowIfNull(eventAssembly);
+
         _context = context;
-        _eventTypes = Assembly.Load(Assembly.GetEntryAssembly().FullName)
+        _eventTypes = eventAssembly
             .GetTypes()
             .Where(t => t.Name.EndsWith(nameof(IntegrationEvent)))
             .ToArray();
@@ -25,7 +27,10 @@ public class IntegrationEventLogService<TContext> : IIntegrationEventLogService,
         if (result.Count != 0)
         {
             return result.OrderBy(o => o.CreationTime)
-                .Select(e => e.DeserializeJsonContent(_eventTypes.FirstOrDefault(t => t.Name == e.EventTypeShortName)));
+                .Select(e => e.DeserializeJsonContent(
+                    _eventTypes.FirstOrDefault(t => t.Name == e.EventTypeShortName)
+                    ?? throw new InvalidOperationException($"Unknown integration event type '{e.EventTypeName}'.")))
+                .ToList();
         }
 
         return [];

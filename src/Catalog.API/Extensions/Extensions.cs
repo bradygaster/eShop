@@ -24,7 +24,8 @@ public static class Extensions
         builder.Services.AddMigration<CatalogContext, CatalogContextSeed>();
 
         // Add the integration services that consume the DbContext
-        builder.Services.AddTransient<IIntegrationEventLogService, IntegrationEventLogService<CatalogContext>>();
+        builder.Services.AddTransient<IIntegrationEventLogService>(sp =>
+            new IntegrationEventLogService<CatalogContext>(sp.GetRequiredService<CatalogContext>(), typeof(Program).Assembly));
 
         builder.Services.AddTransient<ICatalogIntegrationEventService, CatalogIntegrationEventService>();
 

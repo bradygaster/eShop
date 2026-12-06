@@ -31,20 +31,42 @@ public class TransactionBehavior<TRequest, TResponse> : IPipelineBehavior<TReque
 
             var strategy = _dbContext.Database.CreateExecutionStrategy();
 
+            var isStockCommand = request is SetStockConfirmedOrderStatusCommand or SetStockRejectedOrderStatusCommand;
+
             await strategy.ExecuteAsync(async () =>
             {
                 Guid transactionId;
+
+                // A retried stock command must start from a clean transaction and re-lock and reload the order.
+                if (isStockCommand)
+                {
+                    ResetTransactionState();
+                }
 
                 await using var transaction = await _dbContext.BeginTransactionAsync();
                 using (_logger.BeginScope(new List<KeyValuePair<string, object>> { new("TransactionContext", transaction.TransactionId) }))
                 {
                     _logger.LogInformation("Begin transaction {TransactionId} for {CommandName} ({@Command})", transaction.TransactionId, typeName, request);
 
-                    response = await next();
+                    try
+                    {
+                        response = await next();
 
-                    _logger.LogInformation("Commit transaction {TransactionId} for {CommandName}", transaction.TransactionId, typeName);
+                        if (isStockCommand && response is false)
+                        {
+                            ResetTransactionState();
+                            return;
+                        }
 
-                    await _dbContext.CommitTransactionAsync(transaction);
+                        _logger.LogInformation("Commit transaction {TransactionId} for {CommandName}", transaction.TransactionId, typeName);
+
+                        await _dbContext.CommitTransactionAsync(transaction);
+                    }
+                    catch when (isStockCommand)
+                    {
+                        ResetTransactionState();
+                        throw;
+                    }
 
                     transactionId = transaction.TransactionId;
                 }
@@ -60,5 +82,23 @@ public class TransactionBehavior<TRequest, TResponse> : IPipelineBehavior<TReque
 
             throw;
         }
+    }
+
+    private void ResetTransactionState()
+    {
+        if (_dbContext.HasActiveTransaction)
+        {
+            try
+            {
+                _dbContext.RollbackTransaction();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Failed to roll back the stock command transaction");
+                throw;
+            }
+        }
+
+        _dbContext.ChangeTracker.Clear();
     }
 }
