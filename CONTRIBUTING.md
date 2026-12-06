@@ -24,7 +24,7 @@ From the repository root, run:
 markdownlint --ignore '.dotnet/' '**/*.md'
 ```
 
-The command uses the repository's [Markdownlint configuration](.markdownlint.json). Markdownlint checks Markdown formatting, not whether linked files, URLs, or heading anchors exist. Verify changed links and any documented commands or samples separately. For application setup and tests, see [Getting Started](README.md#getting-started) and the [test guide](tests/README.md).
+The command uses the repository's [Markdownlint configuration](.markdownlint.json). Markdownlint checks Markdown formatting and same-document heading fragments (MD051), but does not verify linked-file existence, external URL availability, cross-file heading anchors, or executable examples. Verify those links and any documented commands or samples separately. For application setup and tests, see [Getting Started](README.md#getting-started) and the [test guide](tests/README.md).
 
 ## Have a Suggestion?
 
