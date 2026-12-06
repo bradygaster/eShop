@@ -84,7 +84,7 @@ The [.NET MAUI `ClientApp`](src/ClientApp/ClientApp.csproj) starts with mock cat
 
 ### API reference
 
-When eShop is running in the Development environment, open the Aspire dashboard and select the endpoint for `catalog-api`, `ordering-api`, or `webhooks-api`. Each service's root URL redirects to its interactive Scalar API reference, where you can select the available API versions. The reference UI is available only in Development; ordering and webhook API operations require authentication.
+When eShop is running in the Development environment, open the Aspire dashboard and select the endpoint for `catalog-api`, `ordering-api`, or `webhooks-api`. Each service's root URL redirects to its interactive Scalar API reference, where you can select the available API versions. The reference UI is available only in Development; ordering and webhook API operations require authentication. The reference UI's sign-in is not currently configured for the registered OAuth clients, so it cannot be used to authenticate yet; call those operations with a bearer token obtained another way. This limitation is tracked in [#63](https://github.com/bradygaster/eShop/issues/63).
 
 ### Running tests
 
