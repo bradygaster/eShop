@@ -44,6 +44,24 @@ No separate Aspire workload or Visual Studio component is required; the AppHost 
 > [!WARNING]
 > Ensure that your container runtime is running before starting eShop.
 
+#### HTTPS development certificates
+
+The default launch profiles for the AppHost, storefront, and identity service use HTTPS. In an interactive terminal, `aspire run` automatically creates and trusts the HTTPS development certificate; approve any operating-system trust prompt.
+
+Before starting from an IDE or a non-interactive session, you can explicitly create and trust the certificate from an interactive terminal:
+
+```console
+aspire certs trust
+```
+
+To check that a trusted certificate exists without changing the certificate store:
+
+```console
+dotnet dev-certs https --check --trust
+```
+
+If your browser still reports certificate errors, see [Aspire's certificate trust guidance](https://aspire.dev/app-host/certificate-configuration/#trusting-the-development-certificate), including the additional OpenSSL and browser prerequisites on Linux.
+
 #### From the terminal
 
 From the repository root, run:
