@@ -98,6 +98,18 @@ The [.NET MAUI `ClientApp`](src/ClientApp/ClientApp.csproj) starts with mock cat
 
 When eShop is running in the Development environment, open the Aspire dashboard and select the endpoint for `catalog-api`, `ordering-api`, or `webhooks-api`. Each service's root URL redirects to its interactive Scalar API reference, where you can select the available API versions. The reference UI is available only in Development; ordering and webhook API operations require authentication. The reference UI's sign-in is not currently configured for the registered OAuth clients, so it cannot be used to authenticate yet; call those operations with a bearer token obtained another way. This limitation is tracked in [#63](https://github.com/bradygaster/eShop/issues/63).
 
+#### Catalog filters and counts
+
+The [catalog items API](src/Catalog.API/Apis/CatalogApi.cs) supports filtering in version `2.0`. On the `catalog-api` endpoint, for example, request:
+
+```text
+GET /api/catalog/items?api-version=2.0&type=1&type=2&brand=3&pageIndex=0&pageSize=10
+```
+
+Repeat `type` or `brand` to select multiple IDs: items match any selected type and any selected brand, but must match both groups when both are supplied. The optional `name` parameter matches the beginning of the item name, not arbitrary text in the description. Results are ordered by name; `pageIndex` is zero-based and `pageSize` defaults to 10. Obtain the available IDs from `/api/catalog/catalogtypes` and `/api/catalog/catalogbrands`, with `api-version=2.0`.
+
+`GET /api/catalog/items/facets?api-version=2.0` accepts the same repeated `type` and `brand` parameters and returns the [facet counts](src/Catalog.API/Model/CatalogFacets.cs). `brandCounts` and `brandTotal` reflect the selected types, ignoring the selected brands; `typeCounts` and `typeTotal` reflect the selected brands, ignoring the selected types. These are filter-option counts, not the item list's `totalItems` after both filters. The facets endpoint does not accept a name filter.
+
 ### Webhooks sample
 
 The `webhooksclient` resource in the Aspire dashboard is a sample receiver for the [Webhooks API](src/Webhooks.API/Apis/WebHooksApi.cs). Sign in to it with the same sample account as the storefront, then use its **Register a new webhook** page (`/add-webhook`) to subscribe to the `OrderPaid` event. The page pre-fills the token from `WebhookClientOptions:Token` in its [`appsettings.json`](src/WebhookClient/appsettings.json) and registers the client's `/check` (grant) and `/webhook-received` (delivery) URLs. When a later order is paid, the Webhooks API posts the event to the client and it appears on the client's home page.
