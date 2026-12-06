@@ -78,6 +78,10 @@ When you are finished, run `aspire stop`. See the [`aspire start` command](https
 2. Set `src/eShop.AppHost/eShop.AppHost.csproj` as the startup project.
 3. Press <kbd>Ctrl</kbd>+<kbd>F5</kbd> to start eShop and open the Aspire dashboard.
 
+### Sample sign-in accounts
+
+On a fresh identity database, eShop creates `alice` and `bob` with the sample password shown in [Running tests](#running-tests). Use either account to sign in to the storefront. If either account already exists, startup leaves its password unchanged.
+
 ### .NET MAUI ClientApp
 
 The [.NET MAUI `ClientApp`](src/ClientApp/ClientApp.csproj) starts with mock catalog, basket, ordering, and identity services on its first launch. Its mock data is separate from the running backend. In **Settings**, the **Use Microservices/Containers from eShop** toggle selects real services and exposes configurable endpoint URLs. The service mode and endpoint settings are saved on the device.
@@ -155,6 +159,7 @@ The AppHost is already configured with an Azure Container Apps environment, so t
 
 > [!WARNING]
 > This sample deploys PostgreSQL, Redis, and RabbitMQ as containers in Azure Container Apps. This configuration is intended for evaluation and demonstrations, not production data.
+> The identity service also creates [publicly known sample accounts](#sample-sign-in-accounts). Deploy only in an isolated environment; these credentials are not suitable for public or production use.
 
 Prerequisites:
 
