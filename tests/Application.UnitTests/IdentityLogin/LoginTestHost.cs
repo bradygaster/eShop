@@ -211,6 +211,8 @@ internal sealed class CountingHasher(IPasswordHasher<ApplicationUser> inner) : I
 
     public IReadOnlyCollection<(string UserId, string Hash)> Verifications => _verifications.ToArray();
     public IReadOnlyCollection<string> Generated => _generated.ToArray();
+    public Exception? GenerationFailure { get; set; }
+    public Exception? VerificationFailure { get; set; }
 
     public void Reset()
     {
@@ -220,6 +222,11 @@ internal sealed class CountingHasher(IPasswordHasher<ApplicationUser> inner) : I
 
     public string HashPassword(ApplicationUser user, string password)
     {
+        if (GenerationFailure is not null)
+        {
+            throw GenerationFailure;
+        }
+
         var hash = inner.HashPassword(user, password);
         _generated.Enqueue(hash);
         return hash;
@@ -228,6 +235,11 @@ internal sealed class CountingHasher(IPasswordHasher<ApplicationUser> inner) : I
     public PasswordVerificationResult VerifyHashedPassword(ApplicationUser user, string hashedPassword, string providedPassword)
     {
         _verifications.Enqueue((user.Id, hashedPassword));
+        if (VerificationFailure is not null)
+        {
+            throw VerificationFailure;
+        }
+
         return inner.VerifyHashedPassword(user, hashedPassword, providedPassword);
     }
 }

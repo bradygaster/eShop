@@ -36,26 +36,37 @@ public class UnknownUserPasswordVerifierTests
         services.AddScoped<IPasswordHasher<ApplicationUser>>(_ => new ProbeHasher(probe));
         using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
 
-        var verifications = Enumerable.Range(0, 8).Select(_ => Task.Run(() =>
+        const int callers = 8;
+        using var arrival = new Barrier(callers);
+        try
         {
-            using var scope = provider.CreateScope();
-            scope.ServiceProvider.GetRequiredService<UnknownUserPasswordVerifier>()
-                .Verify(scope.ServiceProvider.GetRequiredService<IPasswordHasher<ApplicationUser>>(), "submitted");
-        })).ToArray();
+            var verifications = Enumerable.Range(0, callers).Select(_ => Task.Factory.StartNew(() =>
+            {
+                using var scope = provider.CreateScope();
+                var verifier = scope.ServiceProvider.GetRequiredService<UnknownUserPasswordVerifier>();
+                var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher<ApplicationUser>>();
+                arrival.SignalAndWait();
+                verifier.Verify(hasher, "submitted");
+            }, TaskCreationOptions.LongRunning)).ToArray();
 
-        Assert.IsTrue(probe.HashingStarted.Wait(TimeSpan.FromSeconds(10)));
-        await Task.Delay(100);
-        Assert.AreEqual(1, probe.HashCalls, "Other first requests must wait for the single generation.");
+            Assert.IsTrue(probe.HashingStarted.Wait(TimeSpan.FromSeconds(10)));
+            SpinWait.SpinUntil(() => arrival.ParticipantsRemaining == callers, TimeSpan.FromSeconds(10));
+            await Task.Delay(100);
+            Assert.AreEqual(1, probe.HashCalls, "Other first requests must wait for the single generation.");
 
-        probe.ReleaseHashing.Set();
-        await Task.WhenAll(verifications);
+            probe.ReleaseHashing.Set();
+            await Task.WhenAll(verifications);
+        }
+        finally
+        {
+            probe.ReleaseHashing.Set();
+        }
 
         Assert.AreEqual(1, probe.HashCalls);
-        Assert.AreEqual(8, probe.Verifications.Count);
-        Assert.AreEqual(1, probe.Verifications.Select(v => v.UserId).Distinct().Count());
-        Assert.AreEqual(1, probe.Verifications.Select(v => v.Hash).Distinct().Count());
-        Assert.AreEqual(probe.HashedUserId, probe.Verifications[0].UserId);
-        Assert.AreEqual(probe.GeneratedHash, probe.Verifications[0].Hash);
+        Assert.HasCount(callers, probe.Verifications);
+        Assert.IsNotNull(probe.HashedUser);
+        Assert.IsTrue(probe.Verifications.All(v => ReferenceEquals(v.User, probe.HashedUser)));
+        Assert.IsTrue(probe.Verifications.All(v => v.Hash == probe.GeneratedHash));
     }
 
     [TestMethod]
@@ -128,7 +139,7 @@ public class UnknownUserPasswordVerifierTests
         Assert.AreEqual(iterations, (int)BinaryPrimitives.ReadUInt32BigEndian(header.AsSpan(5, 4)));
     }
 
-    private sealed record Verification(string UserId, string Hash);
+    private sealed record Verification(ApplicationUser User, string Hash);
 
     private sealed class HasherProbe
     {
@@ -140,7 +151,7 @@ public class UnknownUserPasswordVerifierTests
         public ManualResetEventSlim HashingStarted { get; } = new();
         public ManualResetEventSlim ReleaseHashing { get; } = new();
         public int HashCalls => Volatile.Read(ref _hashCalls);
-        public string? HashedUserId { get; set; }
+        public ApplicationUser? HashedUser { get; set; }
         public string? GeneratedHash { get; set; }
         public IReadOnlyList<Verification> Verifications { get { lock (_gate) { return _verifications.ToArray(); } } }
         public void Record(Verification verification) { lock (_gate) { _verifications.Add(verification); } }
@@ -159,14 +170,14 @@ public class UnknownUserPasswordVerifierTests
             }
 
             var hash = inner?.HashPassword(user, password) ?? $"hash-{Guid.NewGuid():N}";
-            probe.HashedUserId = user.Id;
+            probe.HashedUser = user;
             probe.GeneratedHash = hash;
             return hash;
         }
 
         public PasswordVerificationResult VerifyHashedPassword(ApplicationUser user, string hashedPassword, string providedPassword)
         {
-            probe.Record(new Verification(user.Id, hashedPassword));
+            probe.Record(new Verification(user, hashedPassword));
             return PasswordVerificationResult.Failed;
         }
     }

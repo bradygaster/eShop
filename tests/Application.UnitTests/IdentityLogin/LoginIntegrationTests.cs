@@ -27,6 +27,30 @@ public class LoginIntegrationTests
     }
 
     [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task UnknownUserHashingFailuresSurfaceWithoutAuthCookie(bool failGeneration)
+    {
+        await using var host = await LoginTestHost.StartAsync();
+        var failure = new InvalidOperationException(failGeneration ? "generation" : "verification");
+        if (failGeneration)
+        {
+            host.Hasher.GenerationFailure = failure;
+        }
+        else
+        {
+            host.Hasher.VerificationFailure = failure;
+        }
+
+        var exception = await Assert.ThrowsExactlyAsync<InvalidOperationException>(
+            () => host.PostLoginAsync("ghost", LoginTestHost.KnownPassword));
+
+        Assert.AreEqual(failure.Message, exception.Message);
+        Assert.IsFalse(host.HasAuthCookie);
+        await host.Events.DidNotReceiveWithAnyArgs().RaiseAsync(default!, default);
+    }
+
+    [TestMethod]
     public async Task RepeatedUnknownUserAttemptsReuseTheSameDummyHash()
     {
         await using var host = await LoginTestHost.StartAsync();
