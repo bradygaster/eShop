@@ -78,6 +78,10 @@ When you are finished, run `aspire stop`. See the [`aspire start` command](https
 2. Set `src/eShop.AppHost/eShop.AppHost.csproj` as the startup project.
 3. Press <kbd>Ctrl</kbd>+<kbd>F5</kbd> to start eShop and open the Aspire dashboard.
 
+### API reference
+
+When eShop is running in the Development environment, open the Aspire dashboard and select the endpoint for `catalog-api`, `ordering-api`, or `webhooks-api`. Each service's root URL redirects to its interactive Scalar API reference, where you can select the available API versions. The reference UI is available only in Development; ordering and webhook API operations require authentication.
+
 ### Running tests
 
 Run the server tests:
