@@ -10,4 +10,9 @@ public interface IOrderRepository : IRepository<Order>
     void Update(Order order);
 
     Task<Order> GetAsync(int orderId);
+
+    /// <summary>
+    /// Locks the order row until the current transaction ends, then loads the latest order with its items.
+    /// </summary>
+    Task<Order> GetForUpdateAsync(int orderId);
 }

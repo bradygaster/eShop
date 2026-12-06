@@ -15,3 +15,10 @@ The MAUI client tests in `ClientApp.UnitTests` are not part of `eShop.Web.slnf`.
 ```console
 dotnet test --project tests/ClientApp.UnitTests/ClientApp.UnitTests.csproj
 ```
+
+`Ordering.FunctionalTests` owns its PostgreSQL and RabbitMQ containers (including a unique event bus queue per run), so a container runtime must be running. Stock-result transition, retry and outbox-resolver coverage lives in `StockResultTests`; handler logic is covered in `Ordering.UnitTests`:
+
+```console
+dotnet test --project tests/Ordering.UnitTests/Ordering.UnitTests.csproj
+dotnet test --project tests/Ordering.FunctionalTests/Ordering.FunctionalTests.csproj
+```

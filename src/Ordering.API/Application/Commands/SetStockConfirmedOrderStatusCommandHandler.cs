@@ -18,10 +18,8 @@ public class SetStockConfirmedOrderStatusCommandHandler : IRequestHandler<SetSto
     /// <returns></returns>
     public async Task<bool> Handle(SetStockConfirmedOrderStatusCommand command, CancellationToken cancellationToken)
     {
-        // Simulate a work time for confirming the stock
-        await Task.Delay(10000, cancellationToken);
-
-        var orderToUpdate = await _orderRepository.GetAsync(command.OrderNumber);
+        // Serializes concurrent stock results for the same order until the transaction ends.
+        var orderToUpdate = await _orderRepository.GetForUpdateAsync(command.OrderNumber);
         if (orderToUpdate == null)
         {
             return false;

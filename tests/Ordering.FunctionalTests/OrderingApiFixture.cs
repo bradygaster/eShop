@@ -1,4 +1,7 @@
-﻿using Aspire.Hosting;
+using System.Threading;
+using eShop.Ordering.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
 using Aspire.Hosting.Dotnet;
 using eShop.Tests.Shared;
@@ -12,6 +15,10 @@ public sealed class OrderingApiFixture : WebApplicationFactory<Program>, IAsyncL
     private readonly IHost _app;
 
     public IResourceBuilder<PostgresServerResource> Postgres { get; private set; }
+    public IResourceBuilder<RabbitMQServerResource> RabbitMq { get; private set; }
+    public string RabbitMqConnectionString { get; private set; }
+    public string QueueName { get; } = $"Ordering.Tests.{Guid.NewGuid():N}";
+    public string PostgresConnectionString => _postgresConnectionString;
     public IResourceBuilder<PostgresServerResource> IdentityDB { get; private set; }
     public IResourceBuilder<DotnetProjectResource> IdentityApi { get; private set; }
 
@@ -22,6 +29,7 @@ public sealed class OrderingApiFixture : WebApplicationFactory<Program>, IAsyncL
         var options = new DistributedApplicationOptions { AssemblyName = typeof(OrderingApiFixture).Assembly.FullName, DisableDashboard = true };
         var appBuilder = DistributedApplication.CreateBuilder(options);
         Postgres = appBuilder.AddPostgres("OrderingDB");
+        RabbitMq = appBuilder.AddRabbitMQ("eventbus");
         IdentityDB = appBuilder.AddPostgres("IdentityDB");
         IdentityApi = appBuilder.AddDotnetProject("identity-api", RepositoryPaths.ProjectPath("Identity.API", "Identity.API.csproj")).WithReference(IdentityDB);
         _app = appBuilder.Build();
@@ -34,12 +42,16 @@ public sealed class OrderingApiFixture : WebApplicationFactory<Program>, IAsyncL
             config.AddInMemoryCollection(new Dictionary<string, string>
             {
                 { $"ConnectionStrings:{Postgres.Resource.Name}", _postgresConnectionString },
+                { $"ConnectionStrings:{RabbitMq.Resource.Name}", RabbitMqConnectionString },
+                { "EventBus:SubscriptionClientName", QueueName },
                 { "Identity:Url", IdentityApi.GetEndpoint("http").Url }
             });
         });
         builder.ConfigureServices(services =>
         {
             services.AddSingleton<IStartupFilter>(new AutoAuthorizeStartupFilter());
+            services.AddSingleton<StockFaults>();
+            services.ConfigureDbContext<OrderingContext>((sp, options) => options.AddInterceptors(sp.GetRequiredService<StockFaults>()));
         });
         return base.CreateHost(builder);
     }
@@ -62,6 +74,7 @@ public sealed class OrderingApiFixture : WebApplicationFactory<Program>, IAsyncL
     {
         await _app.StartAsync();
         _postgresConnectionString = await Postgres.Resource.GetConnectionStringAsync();
+        RabbitMqConnectionString = await RabbitMq.Resource.ConnectionStringExpression.GetValueAsync(CancellationToken.None);
     }
 
     private class AutoAuthorizeStartupFilter : IStartupFilter
