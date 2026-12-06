@@ -66,7 +66,7 @@ public class IdentityConfigurationTests
         var interaction = Substitute.For<IIdentityServerInteractionService>();
         var request = new AuthorizationRequest { RedirectUri = redirectUri };
         interaction.GetAuthorizationContextAsync(returnUrl, cancellation.Token).Returns(request);
-        var controller = new AccountController(null!, null!, interaction, null!, null!, null!, null!)
+        var controller = new AccountController(null!, null!, interaction, null!, null!, null!, null!, null!)
         {
             ControllerContext = new ControllerContext
             {

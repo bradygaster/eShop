@@ -14,6 +14,7 @@ namespace IdentityServerHost.Quickstart.UI
         private readonly IAuthenticationSchemeProvider _schemeProvider;
         private readonly IAuthenticationHandlerProvider _handlerProvider;
         private readonly IEventService _events;
+        private readonly UnknownUserPasswordVerifier _unknownUserPasswordVerifier;
 
         public AccountController(
             UserManager<ApplicationUser> userManager,
@@ -22,7 +23,8 @@ namespace IdentityServerHost.Quickstart.UI
             IClientStore clientStore,
             IAuthenticationSchemeProvider schemeProvider,
             IAuthenticationHandlerProvider handlerProvider,
-            IEventService events)
+            IEventService events,
+            UnknownUserPasswordVerifier unknownUserPasswordVerifier)
         {
             _userManager = userManager;
             _signInManager = signInManager;
@@ -31,6 +33,7 @@ namespace IdentityServerHost.Quickstart.UI
             _schemeProvider = schemeProvider;
             _handlerProvider = handlerProvider;
             _events = events;
+            _unknownUserPasswordVerifier = unknownUserPasswordVerifier;
         }
 
         /// <summary>
@@ -92,10 +95,21 @@ namespace IdentityServerHost.Quickstart.UI
 
             if (ModelState.IsValid)
             {
-                var result = await _signInManager.PasswordSignInAsync(model.Username, model.Password, model.RememberLogin, lockoutOnFailure: true);
+                var user = await _userManager.FindByNameAsync(model.Username);
+                Microsoft.AspNetCore.Identity.SignInResult result;
+                if (user == null)
+                {
+                    // spend comparable hashing work for unknown users; the outcome is ignored
+                    _unknownUserPasswordVerifier.Verify(_userManager.PasswordHasher, model.Password);
+                    result = Microsoft.AspNetCore.Identity.SignInResult.Failed;
+                }
+                else
+                {
+                    result = await _signInManager.PasswordSignInAsync(user, model.Password, model.RememberLogin, lockoutOnFailure: true);
+                }
+
                 if (result.Succeeded)
                 {
-                    var user = await _userManager.FindByNameAsync(model.Username);
                     await _events.RaiseAsync(new UserLoginSuccessEvent(user.UserName, user.Id, user.UserName, clientId: context?.Client.ClientId), HttpContext.RequestAborted);
 
                     if (context != null)

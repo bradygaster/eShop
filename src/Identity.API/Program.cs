@@ -39,6 +39,7 @@ builder.Services.AddIdentityServer(options =>
 builder.Services.AddTransient<IProfileService, ProfileService>();
 builder.Services.AddTransient<ILoginService<ApplicationUser>, EFLoginService>();
 builder.Services.AddTransient<IRedirectService, RedirectService>();
+builder.Services.AddUnknownUserLoginProtection();
 
 var app = builder.Build();
 
