@@ -69,6 +69,9 @@ aspire ps
 
 When you are finished, run `aspire stop`. See the [`aspire start` command](https://aspire.dev/reference/cli/commands/aspire-start/) for details.
 
+> [!NOTE]
+> The PostgreSQL (`postgres`) and RabbitMQ (`eventbus`) resources use a [persistent container lifetime](https://aspire.dev/app-host/resource-lifetimes/#persistent-lifetime). Their containers continue running after the AppHost stops and may be reused on the next run. Stop or remove them with your container runtime when they are no longer needed. Persistent lifetime alone does not guarantee durable data: removing or recreating a container can lose its data.
+
 #### From Visual Studio
 
 1. Open `eShop.Web.slnf`.
